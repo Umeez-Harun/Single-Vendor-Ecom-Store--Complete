@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="ECom/ECom.csproj" />
+  <Project Path="Entities/Entities.csproj" />
+  <Project Path="ServiceContracts/ServiceContracts.csproj" Id="a1510080-4afb-4f4f-ad5e-355dec1d2894" />
+  <Project Path="Services/Services.csproj" Id="8cf02408-1b1e-445b-a4d7-6bd275983f89" />
+</Solution>
