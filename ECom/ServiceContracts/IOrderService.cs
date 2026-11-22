@@ -1,0 +1,20 @@
+﻿using ServiceContracts.DTOs.OrderDTO;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace ServiceContracts
+{
+    public interface IOrderService
+    {
+        Task<OrderResponse> CreateOrder(Guid? userID, Guid? guestID, OrderAddRequest request);
+        Task<OrderResponse?> GetOrderByID(Guid orderID);
+        Task<OrderResponse?> GetMyOrderByID(Guid? userID, Guid? guestID, Guid orderID);
+        Task<List<OrderResponse>> GetMyOrders(Guid? userID, Guid? guestID, int page);
+        Task<List<OrderResponse>> GetAllOrders(int page, string status);
+        Task<OrderResponse> CancelOrder(Guid? userID, Guid? guestID,Guid orderID);
+        Task<OrderResponse> UpdateOrderStatus(Guid orderID);
+        Task<OrderResponse> MarkOrderAsFailed(Guid orderID);
+        Task<List<OrderResponse>> GetOrderByEmail(string email, int page);
+    }
+}

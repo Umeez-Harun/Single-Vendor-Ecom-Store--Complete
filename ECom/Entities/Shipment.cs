@@ -15,21 +15,24 @@ namespace Entities
         public Guid addressID { get; set; }
 
         [StringLength(100)]
-        public string carrier { get; set; } = string.Empty;
+        public string? carrier { get; set; } = string.Empty;
 
         [StringLength(100)]
-        public string trackingNo { get; set; } = string.Empty;
+        public string? trackingNo { get; set; } = string.Empty;
 
         [StringLength(50)]
         public string status { get; set; } = string.Empty;
 
         [Precision(18, 2)]
         public decimal cost { get; set; }
+        public DateOnly? shippedAt { get; set; }
+        public DateOnly? deliveredAt { get; set; }
 
         [ForeignKey("orderID")]
-        public Order? order {  get; set; }
+        public Order order { get; set; } = null!;
 
         [ForeignKey("addressID")]
-        public Address? address {  get; set; }
+        public Address address {  get; set; } = null!;
+
     }
 }

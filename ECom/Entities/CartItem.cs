@@ -18,6 +18,6 @@ namespace Entities
         public Cart? cart { get; set; }
 
         [ForeignKey("productVariantID")]
-        public ProductVariant? variant { get; set; }
+        public ProductVariant variant { get; set; } = null!;
     }
 }

@@ -25,7 +25,7 @@ namespace Entities
         public string city { get; set; } = string.Empty;
 
         [StringLength(50)]
-        public string? postalCode { get; set; } = string.Empty;
+        public string? postalCode { get; set; }
 
         [StringLength(50)]
         public string country { get; set; } = string.Empty;

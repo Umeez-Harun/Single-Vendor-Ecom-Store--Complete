@@ -13,6 +13,9 @@ namespace Entities
         public Guid id { get; set; }
         public Guid orderID { get; set; }
         public Guid productVariantID { get; set; }
+        public string productName { get; set; } = string.Empty;
+        public string size { get; set; } = string.Empty;
+        public string color { get; set; } = string.Empty;
         public int quantity { get; set; }
 
         [Precision(18, 2)]

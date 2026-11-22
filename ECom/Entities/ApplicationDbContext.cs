@@ -20,9 +20,11 @@ namespace Entities
         public DbSet<OrderItem> OrderItem { get; set; }
         public DbSet<Payment> Payment { get; set; }
         public DbSet<Product> Product { get; set; }
+        public DbSet<ProductImage> ProductImage { get; set; }
         public DbSet<ProductVariant> ProductVariant { get; set; }
         public DbSet<Review> Review { get; set; }
         public DbSet<Shipment> Shipment { get; set; }
+        public DbSet<StoreSettings> StoreSettings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -52,7 +54,7 @@ namespace Entities
             builder.Entity<Category>(entity =>
             {
                 entity.Property(e => e.id).HasDefaultValueSql("NEWSEQUENTIALID()");
-                entity.HasIndex(e => e.name);
+                entity.HasIndex(e => e.name).IsUnique().HasFilter("[isDeleted] = 0");
                 entity.Property(e => e.createdAt).HasDefaultValueSql("GETUTCDATE()");
                 entity.Property(e => e.isDeleted).HasDefaultValue(false);
             });
@@ -70,6 +72,7 @@ namespace Entities
                 entity.Property(e => e.id).HasDefaultValueSql("NEWSEQUENTIALID()");
                 entity.HasIndex(e => e.userID);
                 entity.HasIndex(e => e.status);
+                entity.HasIndex(e => e.guestID);
                 entity.Property(e => e.createdAt).HasDefaultValueSql("GETUTCDATE()");
             });
             builder.Entity<OrderItem>(entity =>
@@ -94,6 +97,13 @@ namespace Entities
                 entity.HasIndex(e => e.name);
                 entity.Property(e => e.isDeleted).HasDefaultValue(false);
             });
+            builder.Entity<ProductImage>(entity =>
+            {
+                entity.Property(e => e.id).HasDefaultValueSql("NEWSEQUENTIALID()");
+                entity.HasIndex(e => e.productID);
+                entity.HasIndex(e => e.publicID).IsUnique();
+                entity.Property(e => e.isPrimary).HasDefaultValue(false);
+            });
             builder.Entity<ProductVariant>(entity =>
             {
                 entity.Property(e => e.id).HasDefaultValueSql("NEWSEQUENTIALID()");
@@ -116,6 +126,26 @@ namespace Entities
                 entity.HasIndex(e => e.orderID);
                 entity.HasIndex(e => e.addressID);
                 entity.HasIndex(e => e.status);
+                entity.HasIndex(e => e.trackingNo).IsUnique();
+            });
+            builder.Entity<StoreSettings>(entity =>
+            {
+                entity.Property(e => e.id).HasDefaultValueSql("NEWSEQUENTIALID()");
+                entity.Property(e => e.updatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasData(new StoreSettings
+                {
+                    id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+                    storeName = "Anzar's",
+                    email = "anzars@gmail.com",
+                    phoneNo = "+254715496790",
+                    country = "Kenya",
+                    city = "Mombasa",
+                    shippingWithinCity = 250,
+                    shippingWithinCountry = 450,
+                    shippingOutsideCountry = 700,
+                    updatedAt = new DateTime(2026, 11, 15, 0, 0, 0, DateTimeKind.Utc)
+                });
             });
         }
     }

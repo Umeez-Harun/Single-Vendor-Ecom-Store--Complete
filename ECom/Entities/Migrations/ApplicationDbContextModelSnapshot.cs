@@ -180,16 +180,16 @@ namespace Entities.Migrations
 
                     b.Property<string>("firstName")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("isActive")
                         .HasColumnType("bit");
 
                     b.Property<string>("lastName")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("refreshToken")
                         .IsRequired()
@@ -223,7 +223,7 @@ namespace Entities.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
 
-                    b.Property<Guid?>("guestCartID")
+                    b.Property<Guid?>("guestID")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("updatedAt")
@@ -308,7 +308,9 @@ namespace Entities.Migrations
 
                     b.HasKey("id");
 
-                    b.HasIndex("name");
+                    b.HasIndex("name")
+                        .IsUnique()
+                        .HasFilter("[isDeleted] = 0");
 
                     b.ToTable("Category");
                 });
@@ -409,6 +411,19 @@ namespace Entities.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("guestEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid?>("guestID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("rowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("status")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -432,6 +447,8 @@ namespace Entities.Migrations
 
                     b.HasIndex("couponID");
 
+                    b.HasIndex("guestID");
+
                     b.HasIndex("status");
 
                     b.HasIndex("userID");
@@ -446,14 +463,26 @@ namespace Entities.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
 
+                    b.Property<string>("color")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid>("orderID")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("productName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("productVariantID")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("quantity")
                         .HasColumnType("int");
+
+                    b.Property<string>("size")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("unitPrice")
                         .HasPrecision(18, 2)
@@ -494,6 +523,12 @@ namespace Entities.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<byte[]>("rowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("status")
                         .IsRequired()
@@ -549,11 +584,6 @@ namespace Entities.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
-                    b.Property<string>("imageUrl")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
                     b.Property<bool>("isDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -561,8 +591,8 @@ namespace Entities.Migrations
 
                     b.Property<string>("name")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateOnly?>("offerEnd")
                         .HasPrecision(18, 2)
@@ -586,6 +616,10 @@ namespace Entities.Migrations
                     b.Property<Guid?>("updatedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("wholeSalePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.HasKey("id");
 
                     b.HasIndex("categoryID");
@@ -593,6 +627,40 @@ namespace Entities.Migrations
                     b.HasIndex("name");
 
                     b.ToTable("Product");
+                });
+
+            modelBuilder.Entity("Entities.ProductImage", b =>
+                {
+                    b.Property<Guid>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<string>("imageUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("isPrimary")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("productID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("publicID")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("productID");
+
+                    b.HasIndex("publicID")
+                        .IsUnique();
+
+                    b.ToTable("ProductImage");
                 });
 
             modelBuilder.Entity("Entities.ProductVariant", b =>
@@ -626,6 +694,12 @@ namespace Entities.Migrations
 
                     b.Property<Guid>("productID")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("rowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("size")
                         .IsRequired()
@@ -722,7 +796,6 @@ namespace Entities.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("carrier")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -735,8 +808,14 @@ namespace Entities.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
 
+                    b.Property<DateOnly?>("deliveredAt")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("orderID")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("shippedAt")
+                        .HasColumnType("date");
 
                     b.Property<string>("status")
                         .IsRequired()
@@ -744,7 +823,6 @@ namespace Entities.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("trackingNo")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -755,11 +833,86 @@ namespace Entities.Migrations
 
                     b.HasIndex("addressID");
 
-                    b.HasIndex("orderID");
+                    b.HasIndex("orderID")
+                        .IsUnique();
 
                     b.HasIndex("status");
 
                     b.ToTable("Shipment");
+                });
+
+            modelBuilder.Entity("Entities.StoreSettings", b =>
+                {
+                    b.Property<Guid>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<string>("city")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("country")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("phoneNo")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<decimal>("shippingOutsideCountry")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("shippingWithinCity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("shippingWithinCountry")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("storeName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("updatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<Guid?>("updatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("updatedBy");
+
+                    b.ToTable("StoreSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            id = new Guid("11111111-1111-1111-1111-111111111111"),
+                            city = "Mombasa",
+                            country = "Kenya",
+                            email = "anzars@gmail.com",
+                            phoneNo = "+254715496790",
+                            shippingOutsideCountry = 700m,
+                            shippingWithinCity = 250m,
+                            shippingWithinCountry = 450m,
+                            storeName = "Anzar's",
+                            updatedAt = new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -958,6 +1111,17 @@ namespace Entities.Migrations
                     b.Navigation("category");
                 });
 
+            modelBuilder.Entity("Entities.ProductImage", b =>
+                {
+                    b.HasOne("Entities.Product", "product")
+                        .WithMany("images")
+                        .HasForeignKey("productID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("product");
+                });
+
             modelBuilder.Entity("Entities.ProductVariant", b =>
                 {
                     b.HasOne("Entities.Product", "product")
@@ -997,14 +1161,23 @@ namespace Entities.Migrations
                         .IsRequired();
 
                     b.HasOne("Entities.Order", "order")
-                        .WithMany()
-                        .HasForeignKey("orderID")
+                        .WithOne("shipment")
+                        .HasForeignKey("Entities.Shipment", "orderID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("address");
 
                     b.Navigation("order");
+                });
+
+            modelBuilder.Entity("Entities.StoreSettings", b =>
+                {
+                    b.HasOne("Entities.ApplicationUser", "user")
+                        .WithMany()
+                        .HasForeignKey("updatedBy");
+
+                    b.Navigation("user");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -1076,10 +1249,14 @@ namespace Entities.Migrations
             modelBuilder.Entity("Entities.Order", b =>
                 {
                     b.Navigation("orderItems");
+
+                    b.Navigation("shipment");
                 });
 
             modelBuilder.Entity("Entities.Product", b =>
                 {
+                    b.Navigation("images");
+
                     b.Navigation("reviews");
 
                     b.Navigation("variants");

@@ -11,7 +11,7 @@ namespace Entities
         [Key]
         public Guid id {  get; set; }
         public Guid? userID { get; set; }
-        public Guid? guestCartID { get; set; }
+        public Guid? guestID { get; set; }
 
         [ForeignKey("userID")]
         public ApplicationUser? user { get; set; }

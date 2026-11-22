@@ -19,7 +19,10 @@ namespace Entities
         public string color { get; set; } = string.Empty;
         public int stock {  get; set; }
 
+        [Timestamp]
+        public byte[] rowVersion { get; set; } = Array.Empty<byte>();
+
         [ForeignKey("productID")]
-        public Product? product { get; set; }
+        public Product product { get; set; } = null!;
     }
 }

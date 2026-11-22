@@ -23,10 +23,13 @@ namespace Entities
         public string status { get; set; } = string.Empty;
         public DateTime date { get; set; }
 
+        [Timestamp]
+        public byte[] rowVersion { get; set; } = Array.Empty<byte>();
+
         [StringLength(50)]
         public string transaction {  get; set; } = string.Empty;
 
         [ForeignKey("orderID")]
-        public Order? order { get; set; }
+        public Order order { get; set; } = null!;
     }
 }
