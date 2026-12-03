@@ -6,6 +6,6 @@ namespace ServiceContracts.Enums
 {
     public enum DeliveryMethod
     {
-        Standard, Pickup
+        NotSet, PickUp, Delivery 
     }
 }

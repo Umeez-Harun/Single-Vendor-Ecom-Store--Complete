@@ -20,10 +20,10 @@ namespace Services
 
         public async Task<AddressResponse> AddAddress(Guid? userID, AddressAddRequest request)
         {
-            request.country = request.country?.Trim() ?? string.Empty;
-            request.city = request.city?.Trim() ?? string.Empty;
-            request.street = request.street?.Trim() ?? string.Empty;
-            request.fullName = request.fullName?.Trim() ?? string.Empty;
+            request.country = request.country.Trim();
+            request.city = request.city.Trim();
+            request.street = request.street.Trim();
+            request.fullName = request.fullName.Trim();
             request.postalCode = request.postalCode?.Trim();
 
             bool isValid = InputValidator.validateInput(request);

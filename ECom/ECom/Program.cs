@@ -38,6 +38,8 @@ builder.Services.AddScoped<ICloudinaryService, CloudinaryService>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddHttpClient();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IPaystackService, PaystackService>();
 
 var config = new brevo_csharp.Client.Configuration();
 config.ApiKey.Add("api-key", builder.Configuration["Brevo:Key"]);
@@ -84,8 +86,5 @@ app.Run();
 
 /*IMPORTANT INCOMPLETE ACTIONS 
  1. We are missing search methods in all services
- 2. Validate-coupon function can't be complete, an order-request has to be passed as a parameter
  3. After project completion, include navigation properties on Response-DTOs
- 4. Include images and variants when loading products -> come to productService again
- 
  */

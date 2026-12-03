@@ -3,6 +3,7 @@ using Entities;
 using Microsoft.EntityFrameworkCore;
 using ServiceContracts;
 using ServiceContracts.DTOs.OrderDTO;
+using ServiceContracts.DTOs.AddressDTO;
 using ServiceContracts.DTOs.ShippingDTO;
 using ServiceContracts.Enums;
 using System;
@@ -20,15 +21,20 @@ namespace Services
             _dbContext = dbContext;
         }
 
-        public async Task<ShipmentResponse> CreateShipment(Guid orderID, Address address)
+        public async Task<ShipmentResponse> CreateShipment(Guid orderID, AddressResponse address)
         {
+            bool hasShipment = await _dbContext.Shipment.AnyAsync(temp => temp.orderID == orderID);
+            if (hasShipment)
+            {
+                throw new InvalidOperationException("Order Has an existing shipment");
+            }
             Shipment shipment = new Shipment();
             shipment.orderID = orderID;
 
             shipment.cost = await GetShipmentCost(address);
             shipment.addressID = address.id;
 
-            shipment.trackingNo = generateTrackingNo();
+            shipment.trackingNo = GenerateTrackingNo();
             shipment.status = ShipmentStatus.Pending.ToString();
             shipment.carrier = "None";
 
@@ -38,31 +44,41 @@ namespace Services
             return shipment.ConvertToShipmentResponse();
 
         }
-        public string generateTrackingNo()
+        public string GenerateTrackingNo()
         {
             const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-            return new string(Enumerable.Range(0, 10)
+            string code = new string(Enumerable.Range(0, 10)
                 .Select(x => chars[RandomNumberGenerator.GetInt32(chars.Length)])
                 .ToArray());
+
+            return "TRC-" + code;
         }
-        public async Task<decimal> GetShipmentCost(Address address)
+        public async Task<decimal> GetShipmentCost(AddressResponse address)
         {
-            if(string.Equals(address.country, Country.Kenya.ToString(), StringComparison.OrdinalIgnoreCase) && string.Equals(address.city, "Mombasa", StringComparison.OrdinalIgnoreCase))
+            StoreSettings? setting = await _dbContext.StoreSettings.AsNoTracking().FirstOrDefaultAsync();
+            if(setting == null)
             {
-                return await _dbContext.StoreSettings.Select(temp => temp.shippingWithinCity).FirstOrDefaultAsync();
+                throw new InvalidOperationException("Please configure the store settings to proceed");
             }
-            else if(string.Equals(address.country, Country.Kenya.ToString() , StringComparison.OrdinalIgnoreCase) && !string.Equals(address.city, "Mombasa", StringComparison.OrdinalIgnoreCase))
+
+            string country = address.country.Trim();
+            string city = address.city.Trim();
+
+            if (string.Equals(country, Country.Kenya.ToString(), StringComparison.OrdinalIgnoreCase))
             {
-                return await _dbContext.StoreSettings.Select(temp => temp.shippingWithinCountry).FirstOrDefaultAsync();
+                return string.Equals(city, "Mombasa", StringComparison.OrdinalIgnoreCase)
+                    ? setting.shippingWithinCity
+                    : setting.shippingWithinCountry;
             }
-            else if(string.Equals(address.country, Country.Tanzania.ToString(), StringComparison.OrdinalIgnoreCase) || string.Equals(address.country, Country.Uganda.ToString(), StringComparison.OrdinalIgnoreCase) || string.Equals(address.country, Country.Ethiopia.ToString(), StringComparison.OrdinalIgnoreCase))
+
+            if (string.Equals(country, Country.Tanzania.ToString(), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(country, Country.Uganda.ToString(), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(country, Country.Ethiopia.ToString(), StringComparison.OrdinalIgnoreCase))
             {
-                return await _dbContext.StoreSettings.Select(temp => temp.shippingOutsideCountry).FirstOrDefaultAsync();
+                return setting.shippingOutsideCountry;
             }
-            else
-            {
-                throw new InvalidOperationException("Error! We Do not Ship Outside of these 4 regions");
-            }
+
+            throw new InvalidOperationException("Error! We do not ship outside these 4 countries");
         }
         public async Task<ShipmentResponse?> GetShipmentByID(Guid shipmentID)
         {
@@ -77,6 +93,19 @@ namespace Services
                 carrier = temp.carrier,
                 cost = temp.cost,
                 status = temp.status,
+                shippedAt = temp.shippedAt,
+                deliveredAt = temp.deliveredAt,
+
+            address = new AddressResponse
+            {
+                id = temp.address.id,
+                fullName = temp.address.fullName,
+                phoneNo = temp.address.phoneNo,
+                street = temp.address.street,
+                city = temp.address.city,
+                country = temp.address.country,
+                postalCode = temp.address.postalCode,
+            },
 
             order = new OrderResponse
             {
@@ -125,6 +154,19 @@ namespace Services
                 carrier = temp.carrier,
                 cost = temp.cost,
                 status = temp.status,
+                shippedAt = temp.shippedAt,
+                deliveredAt = temp.deliveredAt,
+
+                address = new AddressResponse
+                {
+                    id = temp.address.id,
+                    fullName = temp.address.fullName,
+                    phoneNo = temp.address.phoneNo,
+                    street = temp.address.street,
+                    city = temp.address.city,
+                    country = temp.address.country,
+                    postalCode = temp.address.postalCode,
+                },
 
                 order = new OrderResponse
                 {
@@ -174,6 +216,19 @@ namespace Services
                 carrier = temp.carrier,
                 cost = temp.cost,
                 status = temp.status,
+                shippedAt = temp.shippedAt,
+                deliveredAt = temp.deliveredAt,
+
+                address = new AddressResponse
+                {
+                    id = temp.address.id,
+                    fullName = temp.address.fullName,
+                    phoneNo = temp.address.phoneNo,
+                    street = temp.address.street,
+                    city = temp.address.city,
+                    country = temp.address.country,
+                    postalCode = temp.address.postalCode,
+                },
 
                 order = new OrderResponse
                 {
@@ -224,6 +279,14 @@ namespace Services
             shipment.status = nextStatus.ToString();
             shipment.updatedAt = DateTime.UtcNow;
 
+            if (nextStatus == ShipmentStatus.Shipped)
+            {
+                shipment.shippedAt = DateOnly.FromDateTime(DateTime.UtcNow);
+            }
+            else if (nextStatus == ShipmentStatus.Delivered)
+            {
+                shipment.deliveredAt = DateOnly.FromDateTime(DateTime.UtcNow);
+            }
             await _dbContext.SaveChangesAsync();
             return shipment.ConvertToShipmentResponse();
         }

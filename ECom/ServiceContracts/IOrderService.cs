@@ -7,7 +7,7 @@ namespace ServiceContracts
 {
     public interface IOrderService
     {
-        Task<OrderResponse> CreateOrder(Guid? userID, Guid? guestID, OrderAddRequest request);
+        Task<OrderResponse> PlaceOrder(Guid? userID, Guid? guestID, OrderAddRequest request);
         Task<OrderResponse?> GetOrderByID(Guid orderID);
         Task<OrderResponse?> GetMyOrderByID(Guid? userID, Guid? guestID, Guid orderID);
         Task<List<OrderResponse>> GetMyOrders(Guid? userID, Guid? guestID, int page);

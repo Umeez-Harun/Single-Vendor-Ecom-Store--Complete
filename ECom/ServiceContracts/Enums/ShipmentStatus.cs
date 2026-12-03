@@ -6,6 +6,6 @@ namespace ServiceContracts.Enums
 {
     public enum ShipmentStatus
     {
-        Pending, Processing, Shipped, Failed, Delivered, Returned, Cancelled
+        Pending, Processing, Shipped, Delivered, Returned, Cancelled, Failed
     }
 }

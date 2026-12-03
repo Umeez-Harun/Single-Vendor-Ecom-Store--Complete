@@ -1,5 +1,6 @@
 ﻿using Entities;
 using Microsoft.EntityFrameworkCore;
+using ServiceContracts.DTOs.OrderDTO;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -24,6 +25,7 @@ namespace ServiceContracts.DTOs.PaymentDTO
 
         [StringLength(50)]
         public string transaction { get; set; } = string.Empty;
+        public OrderResponse? order {  get; set; }
     }
     public static class PaymentExtension
     {
@@ -38,6 +40,7 @@ namespace ServiceContracts.DTOs.PaymentDTO
                 status = payment.status,
                 date = payment.date,
                 transaction = payment.transaction,
+                order = payment.order.ConvertToOrderResponse()
             };
         }
     }

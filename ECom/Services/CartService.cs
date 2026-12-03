@@ -42,10 +42,8 @@ namespace Services
             {
                 throw new ArgumentException("Error! Quantity must be at least 1");
             }
-            ProductVariant? variant = await _dbContext.ProductVariant.AsNoTracking().FirstOrDefaultAsync(temp => temp.id == variantID && !temp.isDeleted);
-            bool productExists = variant != null && await _dbContext.Product.AsNoTracking().AnyAsync(temp => temp.id == variant.productID && !temp.isDeleted);
-
-            if (variant == null || !productExists)
+            ProductVariant? variant = await _dbContext.ProductVariant.AsNoTracking().FirstOrDefaultAsync(temp => temp.id == variantID && !temp.isDeleted && !temp.product.isDeleted);
+            if (variant == null)
             {
                 throw new InvalidOperationException("This item is no longer available");
             }

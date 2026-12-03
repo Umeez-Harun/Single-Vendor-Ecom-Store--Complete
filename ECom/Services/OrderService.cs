@@ -1,17 +1,21 @@
-﻿using Entities;
+﻿using Azure.Core;
+using Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using ServiceContracts;
 using ServiceContracts.DTOs.AddressDTO;
 using ServiceContracts.DTOs.CartDTO;
 using ServiceContracts.DTOs.CouponDTO;
 using ServiceContracts.DTOs.OrderDTO;
 using ServiceContracts.DTOs.PaymentDTO;
+using ServiceContracts.DTOs.ShippingDTO;
 using ServiceContracts.Enums;
 using ServiceContracts.Helper;
 using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Text;
+using static Azure.Core.HttpHeader;
 
 namespace Services
 {
@@ -22,66 +26,52 @@ namespace Services
         private readonly ApplicationDbContext _dbContext;
         private readonly IProductService _productService;
         private readonly IAddressService _addressService;
-        public OrderService(ICartService cartService, ICouponService couponService, IProductService productService, IAddressService addressService,ApplicationDbContext dbContext)
+        private readonly IShipmentService _shipmentService;
+        private readonly IPaymentService _paymentService;
+        private readonly IPaystackService _payStackService;
+        private readonly IVariantService _variantService;
+        public OrderService(ICartService cartService, ICouponService couponService, IProductService productService, IAddressService addressService,ApplicationDbContext dbContext, IShipmentService shipmentService, IPaymentService paymentService, IPaystackService payStackService, IVariantService variantService)
         {
             _cartService = cartService;
             _couponService = couponService;
             _productService = productService;
             _dbContext = dbContext;
             _addressService = addressService;
+            _shipmentService = shipmentService;
+            _paymentService = paymentService;
+            _payStackService = payStackService;
+            _variantService = variantService;
         }
 
-        //a lot of missing and incorrect parts
-        public async Task<OrderResponse> CreateOrder(Guid? userID, Guid? guestID, OrderAddRequest request)
+        public async Task<OrderResponse> CreateOrder(Guid? userID, Guid? guestID)
         {
-            bool isValid = InputValidator.validateInput(request);
-            if (!isValid)
+            if ((userID == null) == (guestID == null))
             {
-                throw new ArgumentException("Please fill all required fields correctly");
+                throw new ArgumentException("Provide either a user or a guest ID, not both");
             }
-            if (request.address != null && !InputValidator.validateInput(request.address))
+            decimal? subTotal = await _cartService.ValidateCart(userID, guestID);
+            if (subTotal == null || subTotal.Value <= 0)
             {
-                throw new ArgumentException("Please fill all Address required fields correctly");
+                throw new InvalidOperationException("Error! Could Not Process your order, Please try again later");
             }
             Cart? cart = await _dbContext.Cart.AsNoTracking().Include(temp => temp.cartItems).ThenInclude(temp => temp.variant).ThenInclude(temp => temp.product).
                 ThenInclude(temp => temp.images.OrderByDescending(temp => temp.isPrimary).ThenBy(temp => temp.id).Take(1))
                 .FirstOrDefaultAsync(temp => temp.userID == userID && temp.guestID == guestID);
 
-            if (cart == null || cart.cartItems.Count == 0) 
+            if (cart == null || cart.cartItems.Count == 0)
             {
                 throw new InvalidOperationException("Error! Cart is Empty. Please Add Items to cart");
-            }
-
-            decimal? subTotal = await _cartService.ValidateCart(userID, guestID);
-            if(subTotal ==  null || subTotal.Value <= 0)
-            {
-                throw new InvalidOperationException("Error! Could Not Process your order, Please try again later");
-            }
-            request.coupon = request.coupon?.Trim();
-            Coupon? coupon = await _dbContext.Coupon.AsNoTracking().FirstOrDefaultAsync(temp => temp.code  == request.coupon && !temp.isDeleted);
-            decimal discount = await _couponService.ValidateCoupon(request.coupon, subTotal);
-
-            Order order = request.ConvertToOrder();
+            }   
+            Order order = new Order();
             order.userID = cart.userID;
             order.guestID = cart.guestID;
-            order.status = OrderStatus.PendingPayment.ToString();
-            order.couponID = coupon != null ? coupon.id : null;
-            order.discountAmount = discount;
+            order.status = OrderStatus.Pending.ToString();       
             order.subTotal = subTotal.Value;
-            order.totalAmount = subTotal.Value - discount;
 
-            AddressResponse newAddress = new AddressResponse();
-            AddressResponse? existingAddress = new AddressResponse();
+            order.totalAmount = subTotal.Value;
+            order.deliveryMethod = DeliveryMethod.NotSet.ToString();
+            order.discountAmount = 0m;
 
-            if (request.address != null)
-            {
-                if(request.addressID != null)
-                {
-                    existingAddress = await _addressService.GetAddressByID(userID.ToString(), request.addressID.Value);
-                }
-                newAddress = await _addressService.AddAddress(userID, request.address);
-            }
-            
             order.orderItems = cart.cartItems.Select(temp => new OrderItem
             {
                 productVariantID = temp.productVariantID,
@@ -93,8 +83,69 @@ namespace Services
             }).ToList();
 
             await _dbContext.Order.AddAsync(order);
+            await _cartService.ClearCart(userID, guestID);
             await _dbContext.SaveChangesAsync();
+
             return order.ConvertToOrderResponse();
+        }   
+        public async Task<OrderResponse> PlaceOrder(Guid? userID, Guid? guestID, OrderAddRequest request)
+        {
+            bool isValid = InputValidator.validateInput(request);
+            if (!isValid)
+            {
+                throw new ArgumentException("Please fill required field correctly");
+            }
+            if (request.delivery == DeliveryMethod.NotSet)
+            {
+                throw new ArgumentException("Choose a delivery method: Pickup or Delivery");
+            }
+            if (userID == null && string.IsNullOrWhiteSpace(request.guestEmail))
+            {
+                throw new ArgumentException("Email is required for guest orders");
+            }
+            bool isDelivery = request.delivery == DeliveryMethod.Delivery;           
+            if (isDelivery)
+            {
+                bool hasNewAddress = request.address != null;
+                bool hasSavedAddress = request.addressID != null;
+
+                if (hasNewAddress == hasSavedAddress)
+                {
+                    throw new ArgumentException("Delivery requires exactly one of address or addressID");
+                }
+            }
+            await using IDbContextTransaction transaction = await _dbContext.Database.BeginTransactionAsync();
+            OrderResponse orderResponse = await CreateOrder(userID, guestID);
+            Order? order = await _dbContext.Order.Include(temp => temp.orderItems).Include(temp => temp.user).FirstOrDefaultAsync(temp => temp.id == orderResponse.id);
+            if(order == null)
+            {
+                throw new InvalidOperationException("Order Could Not be Found");
+            }
+            order.deliveryMethod = request.delivery.ToString().Trim();
+            decimal couponDiscount = await _couponService.ValidateCoupon(request.coupon, order.subTotal);
+            order.totalAmount -= couponDiscount;
+            order.guestEmail = order.user?.Email ?? request.guestEmail!.Trim().ToLowerInvariant();
+            foreach (OrderItem item in order.orderItems)
+            {
+                await _variantService.DecreaseStock(item.productVariantID, item.quantity);
+            }
+            if (isDelivery)
+            {
+                AddressResponse? address = request.addressID != null
+                    ? await _addressService.GetAddressByID(userID?.ToString(), request.addressID.Value)
+                    : await _addressService.AddAddress(userID, request.address!);
+                if (address == null)
+                {
+                    throw new InvalidOperationException("Address could not be found");
+                }
+                await _shipmentService.CreateShipment(order.id, address);
+            }
+            PaymentResponse payment = await _paymentService.InitializePayment(order.id);
+            await transaction.CommitAsync();
+
+            await _payStackService.InitiatePayment(order.orderItems.Sum(temp => temp.quantity), payment.id);
+            return order.ConvertToOrderResponse();
+
         }
         public async Task<OrderResponse?> GetOrderByID(Guid orderID)
         {
@@ -285,16 +336,19 @@ namespace Services
             {
                 throw new InvalidOperationException("Error! Order Not Found");
             }
-            if(!string.Equals(order.status, OrderStatus.Paid.ToString(), StringComparison.OrdinalIgnoreCase) && !string.Equals(order.status, OrderStatus.Processing.ToString(), StringComparison.OrdinalIgnoreCase) && !string.Equals(order.status, OrderStatus.PendingPayment.ToString(), StringComparison.OrdinalIgnoreCase))
+            if(!string.Equals(order.status, OrderStatus.Processing.ToString(), StringComparison.OrdinalIgnoreCase) && !string.Equals(order.status, OrderStatus.Pending.ToString(), StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException("Error! Order Cannot Be Cancelled");
             }
 
-            if(string.Equals(order.status, OrderStatus.Paid.ToString(), StringComparison.OrdinalIgnoreCase) || string.Equals(order.status, OrderStatus.Processing.ToString(), StringComparison.OrdinalIgnoreCase))
+            if(string.Equals(order.status, OrderStatus.Processing.ToString(), StringComparison.OrdinalIgnoreCase))
             {
                 //refund user, mate
             }
-            //restock the ordered quantities and mask this method in a transaction
+            foreach(OrderItem item in order.orderItems)
+            {
+                await _variantService.IncreaseStock(item.productVariantID, item.quantity);
+            }
             if(order.shipment != null)
             {
                 order.shipment.status = ShipmentStatus.Cancelled.ToString();
@@ -308,7 +362,7 @@ namespace Services
         }
         public async Task<OrderResponse> UpdateOrderStatus(Guid orderID)
         {
-            Order? order = await _dbContext.Order.Include(temp => temp.orderItems).Include(temp => temp.payment).FirstOrDefaultAsync(temp => temp.id == orderID);
+            Order? order = await _dbContext.Order.Include(temp => temp.orderItems).Include(temp => temp.shipment).Include(temp => temp.payment).FirstOrDefaultAsync(temp => temp.id == orderID);
             if (order == null)
             {
                 throw new InvalidOperationException("Error! Order Not Found");
@@ -323,9 +377,16 @@ namespace Services
                 throw new InvalidOperationException("Error! Order Status Cannot Be Updated");
             }
             order.status = nextStatus.ToString();
-            order.updatedAt = DateTime.UtcNow;
 
+            IDbContextTransaction transaction = await _dbContext.Database.BeginTransactionAsync();
+            order.updatedAt = DateTime.UtcNow;
+            if(order.shipment != null)
+            {
+                await _shipmentService.UpdateShipmentStatus(order.shipment.id);
+            }
             await _dbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
+
             return order.ConvertToOrderResponse();
         }
         public async Task<OrderResponse> MarkOrderAsFailed(Guid orderID)
@@ -335,12 +396,15 @@ namespace Services
             {
                 throw new InvalidOperationException("Error! Order Not Found");
             }
-            if(!string.Equals(order.status, OrderStatus.Paid.ToString(), StringComparison.OrdinalIgnoreCase) && !string.Equals(order.status, OrderStatus.Processing.ToString(), StringComparison.OrdinalIgnoreCase))
+            if(!string.Equals(order.status, OrderStatus.Processing.ToString(), StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException("Error! Unable to process this request.");
             }
-
-            //return ordered quantites, and refund orders
+            foreach(OrderItem item in order.orderItems)
+            {
+                await _variantService.IncreaseStock(item.productVariantID, item.quantity);
+            }
+            //refund orders
             if(order.shipment != null)
             {
                 order.shipment.status = ShipmentStatus.Failed.ToString();

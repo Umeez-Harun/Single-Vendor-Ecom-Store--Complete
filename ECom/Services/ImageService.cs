@@ -44,22 +44,30 @@ namespace Services
                 throw new ArgumentException("Error! Only JPEG, PNG or WebP images are allowed");
             }
 
-            bool existingProduct = await _dbContext.Product.AsNoTracking().AnyAsync(temp => temp.id == request.productID && !temp.isDeleted);
-            if (!existingProduct)
+            Product? existingProduct = await _dbContext.Product.Include(temp => temp.images).FirstOrDefaultAsync(temp => temp.id == request.productID && !temp.isDeleted);
+            if (existingProduct == null)
             {
                 throw new InvalidOperationException("Error! Product Not Found");
             }
-            int count = await _dbContext.ProductImage.AsNoTracking().CountAsync(temp => temp.productID == request.productID);
+            int count = existingProduct.images.Count;
             if(count >= 10)
             {
                 throw new InvalidOperationException("Error! The product has 10 images, Please remove some first");
             }
-
+            bool makePrimary = count == 0 || request.isPrimary;
+            if (makePrimary)
+            {
+                ProductImage? currentPrimary = existingProduct.images.FirstOrDefault(temp => temp.isPrimary);
+                if (currentPrimary != null)
+                {
+                    currentPrimary.isPrimary = false;
+                }
+            }
             ProductImage image = request.ConvertToImage();
             CloudinaryResponse response = await _cloudinaryService.UploadImage(request.image);
             image.publicID = response.public_id;
             image.imageUrl = response.secure_url;
-
+            image.isPrimary = makePrimary;
             try
             {
                 await _dbContext.ProductImage.AddAsync(image);
@@ -72,7 +80,6 @@ namespace Services
             }
             return image.ConvertToImageResponse();
         }
-
         public async Task<bool> DeleteImage(Guid imageID)
         {
             ProductImage? image = await _dbContext.ProductImage.FirstOrDefaultAsync(temp => temp.id == imageID); 

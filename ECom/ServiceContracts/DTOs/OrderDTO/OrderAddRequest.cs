@@ -11,8 +11,6 @@ namespace ServiceContracts.DTOs.OrderDTO
     public class OrderAddRequest
     {
         public string? coupon { get; set; }
-
-        [Required]
         public string guestEmail { get; set; } = string.Empty;
 
         [Required]

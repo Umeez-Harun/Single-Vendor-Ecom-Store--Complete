@@ -25,7 +25,7 @@ namespace Services
             {
                 throw new ArgumentException("Error! Please fill all required fields correctly");
             }
-            if (request.discountType == DiscountType.Percentage && request.discountValue >= 100)
+            if (request.discountType == DiscountType.Percentage && request.discountValue >= 30)
             {
                 throw new ArgumentException("Error! Discount Amount Cannot be More than 100%");
             }
@@ -261,7 +261,7 @@ namespace Services
             }   
             if(coupon.discountType == DiscountType.Fixed.ToString())
             {
-                return Math.Min(coupon.discountValue, subTotal.Value);
+                return Math.Min(coupon.discountValue, subTotal.Value * 0.3m);
             }
             decimal actualDiscount = 0;
             if(coupon.discountType == DiscountType.Percentage.ToString())
