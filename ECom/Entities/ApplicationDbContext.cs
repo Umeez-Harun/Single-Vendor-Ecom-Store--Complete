@@ -88,6 +88,8 @@ namespace Entities
                 entity.HasIndex(e => e.orderID);
                 entity.HasIndex(e => e.status);
                 entity.HasIndex(e => e.transaction).IsUnique();
+                entity.Property(e => e.isRefundRequested).HasDefaultValue(false);
+                entity.Property(e => e.isRefundAuthorized).HasDefaultValue(false);
             });
             builder.Entity<Product>(entity =>
             {

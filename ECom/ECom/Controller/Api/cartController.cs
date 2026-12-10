@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using ServiceContracts;
 using ServiceContracts.DTOs.CartDTO;
 using System.Security.Claims;
@@ -9,6 +10,7 @@ namespace ECom.Controller.Api
 {
     [Route("api/[controller]")]
     [ApiController]
+    [EnableRateLimiting("Cart")]
     public class cartController : ControllerBase
     {
         private readonly ICartService _cartService;

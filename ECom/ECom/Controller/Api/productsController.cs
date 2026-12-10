@@ -37,10 +37,10 @@ namespace ECom.Controller.Api
         }
 
         [AllowAnonymous]
-        [HttpGet]
-        public async Task<IActionResult> GetProducts([FromQuery] int page)
+        [HttpGet("category/{categoryID}")]
+        public async Task<IActionResult> GetProducts([FromQuery] int page, Guid categoryID, ProductSearchRequest request)
         {
-            List<ProductResponse> response = await _productService.GetProducts(page);
+            List<ProductResponse> response = await _productService.GetProducts(categoryID,page, request);
             return Ok(response);
         }
 
@@ -127,54 +127,6 @@ namespace ECom.Controller.Api
             }
             ProductResponse response = await _productService.RemoveOffer(userID, productID);
             return Ok(response);
-        }
-
-        [AllowAnonymous]
-        [HttpGet("search")]
-        public async Task<IActionResult> SearchProduct()
-        {
-            List<ProductResponse> response = await _productService.searchProduct();
-            return Ok(response);
-        }
-
-
-        //all these methods below should be in payments controller, not here
-        [AllowAnonymous]
-        [HttpPost("payment")]
-        public async Task<IActionResult> MakePayment()
-        {
-            PaystackInitializeResponse response = await _paystackService.InitiatePayment(5, Guid.NewGuid());
-            return Ok(response);
-        }
-
-        [AllowAnonymous]
-        [HttpGet("payment/verify/{paymentID}")]
-        public async Task<IActionResult> MakePayment(string paymentID)
-        {
-            PaystackVerifyResponse response = await _paystackService.GetPaymentFromPayStack(paymentID);
-            return Ok(response);
-        }
-
-
-        [AllowAnonymous]
-        [HttpPost("payment/verify")]
-        public async Task<IActionResult> ReceivePaymentResult()
-        {
-            using StreamReader reader = new StreamReader(Request.Body);
-            string requestBody = await reader.ReadToEndAsync();
-            string signature = Request.Headers["X-Paystack-Signature"].ToString();
-
-            if (!_paystackService.VerifyPayStackSignature(requestBody, signature))
-            {
-                return Unauthorized();
-            }
-            PaystackWebhookRequest? request = JsonSerializer.Deserialize<PaystackWebhookRequest>(requestBody);
-            if (request == null)
-            {
-                return BadRequest();
-            }
-            PaymentResponse response = await _paystackService.ValidateWebhook(request);
-            return Ok(response);
-        }
+        }     
     }
 }

@@ -18,8 +18,9 @@ namespace Services
         private readonly IConfiguration _configuration;
         private readonly IEmailService _emailService;
         private readonly ApplicationDbContext _dbContext;
+        private readonly ICookieService _cookieService;
 
-        public AuthService(UserManager<ApplicationUser> userManager, RoleManager<ApplicationRole> roleManager, SignInManager<ApplicationUser> signInManager, IJwtService jwtService, IConfiguration configuration, IEmailService emailService, ApplicationDbContext dbContext)
+        public AuthService(UserManager<ApplicationUser> userManager, RoleManager<ApplicationRole> roleManager, SignInManager<ApplicationUser> signInManager, IJwtService jwtService, IConfiguration configuration, IEmailService emailService, ApplicationDbContext dbContext, ICookieService cookieService)
         {
             _userManager = userManager;
             _roleManager = roleManager;
@@ -27,6 +28,7 @@ namespace Services
             _jwtService = jwtService;
             _configuration = configuration;
             _emailService = emailService;
+            _cookieService = cookieService;
             _dbContext = dbContext;
         }
 
@@ -103,12 +105,15 @@ namespace Services
 
             await _userManager.UpdateAsync(user);
             AuthResponse response =  _jwtService.GenerateAccessToken(user, role);
-            response.refreshToken = user.refreshToken;
+
+            _cookieService.SetAuthCookies(response.token, user.refreshToken);
+            response.token = "";
             return response;
         }
         public async Task SignOut()
         {
             await _signInManager.SignOutAsync();
+            _cookieService.DeleteAuthCookie();
         }
         public async Task<IdentityResult> SignUp(UserAddRequest request)
         {

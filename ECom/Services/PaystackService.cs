@@ -159,6 +159,10 @@ namespace Services
             await _dbContext.SaveChangesAsync();
             return payment.ConvertToPaymentResponse();
         }
+        public async Task<PaymentResponse> RefundWebhook(PaystackRefundRequest request)
+        {
+            throw new NotImplementedException();
+        }
         public async Task<PaymentResponse> VerifyPayment(PaystackVerifyResponse request)
         {
             if (!request.status || request.data == null)

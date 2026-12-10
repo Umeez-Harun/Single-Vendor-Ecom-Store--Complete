@@ -226,7 +226,17 @@ namespace Services
         }
         public async Task<List<CouponResponse>> SearchCoupon(CouponSearchRequest request, int page)
         {
-            throw new NotImplementedException();
+            page = Math.Max(1, page);
+            int pageSize = 5;
+
+            IQueryable<Coupon> query = _dbContext.Coupon.AsNoTracking();
+            if (!string.IsNullOrWhiteSpace(request.search))
+            {
+                query = query.Where(temp => temp.code.Contains(request.search));
+            }
+            query = query.Where(temp => temp.isActive == request.isExpired);
+            return await query.OrderBy(temp => temp.code).ThenBy(temp => temp.id).Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(temp => temp.ConvertToCouponResponse()).ToListAsync();
         }
         public string GenerateCouponCode()
         {

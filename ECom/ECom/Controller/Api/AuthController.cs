@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using ServiceContracts;
 using ServiceContracts.DTOs.AuthDTO;
 using ServiceContracts.Enums;
@@ -12,6 +13,7 @@ namespace ECom.Controller.Api
     
     [Route("api/[controller]")]
     [ApiController]
+    [EnableRateLimiting("Auth")]
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;

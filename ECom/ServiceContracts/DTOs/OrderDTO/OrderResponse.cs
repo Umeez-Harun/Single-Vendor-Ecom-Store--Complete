@@ -19,6 +19,7 @@ namespace ServiceContracts.DTOs.OrderDTO
         public decimal totalAmount { get; set; }
         public Guid? couponID { get; set; }
         public Guid? guestID { get; set; }
+        public string? paymentUrl { get; set; }
         public List<OrderItemResponse> items { get; set; } = new List<OrderItemResponse>();
         public PaymentResponse? payment { get; set; }
     }

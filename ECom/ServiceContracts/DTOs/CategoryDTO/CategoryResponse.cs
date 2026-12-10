@@ -11,6 +11,7 @@ namespace ServiceContracts.DTOs.CategoryDTO
         public Guid id { get; set; }
         public string name { get; set; } = string.Empty;
         public string description { get; set; } = string.Empty;
+        public string? imageUrl { get; set; }
         public DateTime createdAt { get; set; }
         public DateTime? updatedAt { get; set; }
         public DateTime? deletedAt { get; set; }
@@ -34,7 +35,7 @@ namespace ServiceContracts.DTOs.CategoryDTO
                 updatedAt = category.updatedAt,
                 deletedAt = category.deletedAt,
                 deletedBy = category.deletedBy,
-                isDeleted = category.isDeleted
+                isDeleted = category.isDeleted,
             };
         }
     }

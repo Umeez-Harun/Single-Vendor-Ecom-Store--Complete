@@ -69,9 +69,14 @@ namespace Services
         }
         public async Task<List<CategoryResponse>> GetCategories()
         {
-            List<Category> categories = await _dbContext.Category.AsNoTracking().Where(temp => !temp.isDeleted).
-                OrderBy(temp => temp.name).ToListAsync();     
-            return categories.Select(temp => temp.ConvertToCategoryResponse()).ToList();
+            return await _dbContext.Category.AsNoTracking().Where(temp => !temp.isDeleted).OrderBy(temp => temp.name)
+            .Select(temp => new CategoryResponse
+            {
+                id = temp.id,
+                name = temp.name,
+                imageUrl = temp.products.Where(product => !product.isDeleted).SelectMany(product => product.images)
+                .Where(image => image.isPrimary).Select(image => image.imageUrl).FirstOrDefault()
+            }).ToListAsync();     
         }
         public async Task<CategoryResponse> UpdateCategory(string userID, Guid categoryID, CategoryUpdateRequest request)
         {

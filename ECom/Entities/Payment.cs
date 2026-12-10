@@ -28,6 +28,12 @@ namespace Entities
 
         [StringLength(50)]
         public string transaction {  get; set; } = string.Empty;
+        public bool isRefundRequested { get; set; }
+        public bool isRefundAuthorized { get; set; }
+        public Guid? authorizedBy { get; set; }
+
+        [ForeignKey("authorizedBy")]
+        public ApplicationUser? user { get; set; }
 
         [ForeignKey("orderID")]
         public Order order { get; set; } = null!;

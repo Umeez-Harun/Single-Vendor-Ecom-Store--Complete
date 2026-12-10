@@ -143,9 +143,11 @@ namespace Services
             PaymentResponse payment = await _paymentService.InitializePayment(order.id);
             await transaction.CommitAsync();
 
-            await _payStackService.InitiatePayment(order.orderItems.Sum(temp => temp.quantity), payment.id);
-            return order.ConvertToOrderResponse();
+            PaystackInitializeResponse paymentInitialize = await _payStackService.InitiatePayment(order.orderItems.Sum(temp => temp.quantity), payment.id);
+            OrderResponse response = order.ConvertToOrderResponse();
+            response.paymentUrl = paymentInitialize.data.authorization_url;
 
+            return response;
         }
         public async Task<OrderResponse?> GetOrderByID(Guid orderID)
         {
@@ -241,7 +243,7 @@ namespace Services
                 })
                 .FirstOrDefaultAsync();
         }
-        public async Task<List<OrderResponse>> GetMyOrders(Guid? userID, Guid? guestID, int page)
+        public async Task<List<OrderResponse>> GetMyOrders(Guid? userID, Guid? guestID, int page, OrderStatus? status)
         {
             page = Math.Max(1, page);
             int pageSize = 5;
@@ -251,7 +253,7 @@ namespace Services
             }
             return await _dbContext.Order
                 .AsNoTracking()
-                .Where(temp => temp.userID == userID && temp.guestID == guestID)
+                .Where(temp => temp.userID == userID && temp.guestID == guestID && (status == null || temp.status == status.ToString()))
                 .OrderByDescending(temp => temp.createdAt)
                 .ThenByDescending(temp => temp.id)
                 .Skip((page - 1) * pageSize).Take(pageSize)
@@ -284,15 +286,14 @@ namespace Services
                 })
                 .ToListAsync();
         }
-        public async Task<List<OrderResponse>> GetAllOrders(int page, string? status)
+        public async Task<List<OrderResponse>> GetAllOrders(int page, OrderStatus? status)
         {
             page = Math.Max(1, page);
             int pageSize = 10;
-            status = status?.Trim();
 
             return await _dbContext.Order
                 .AsNoTracking()
-                .Where(temp => status == null || temp.status == status)
+                .Where(temp => status == null || temp.status == status.ToString())
                 .OrderByDescending(temp => temp.createdAt)
                 .ThenByDescending(temp => temp.id)
                 .Skip((page - 1) * pageSize).Take(pageSize)

@@ -104,5 +104,15 @@ namespace Services
             return await _dbContext.Payment.AsNoTracking().OrderByDescending(temp => temp.date).ThenByDescending(temp => temp.createdAt).ThenByDescending(temp => temp.id)
             .Skip((page - 1) * pageSize).Take(pageSize).Select(temp => temp.ConvertToPaymentResponse()).ToListAsync();
         }
+
+        public Task<List<PaymentResponse>> GetRefundRequests(int page, RefundStatus? status)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<PaymentResponse> AuthorizeRefund(Guid paymentID, string userID)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

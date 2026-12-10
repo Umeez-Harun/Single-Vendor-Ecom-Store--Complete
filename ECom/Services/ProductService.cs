@@ -1,7 +1,9 @@
-﻿using Entities;
+﻿using Azure.Core;
+using Entities;
 using Microsoft.EntityFrameworkCore;
 using ServiceContracts;
 using ServiceContracts.DTOs.ProductDTO;
+using ServiceContracts.Enums;
 using ServiceContracts.Helper;
 using System;
 using System.Collections.Generic;
@@ -100,14 +102,29 @@ namespace Services
             await _dbContext.SaveChangesAsync();
             return product.ConvertToProductResponse();
         }
-        public async Task<List<ProductResponse>> GetProducts(int page)
+        public async Task<List<ProductResponse>> GetProducts(Guid categoryID, int page,ProductSearchRequest request)
         {
             page = Math.Max(1, page);
             int pageSize = 24;
-            return await _dbContext.Product.AsNoTracking().Include(temp => temp.images.OrderByDescending(temp => temp.isPrimary).
-                ThenBy(temp => temp.id).Take(1)).Where(temp => !temp.isDeleted).OrderBy(temp => temp.createdAt).
-                ThenBy(temp => temp.id).Skip((page -1 ) * pageSize).Take(pageSize).Select(temp => temp.ConvertToProductResponse()).
-                ToListAsync();
+            DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            IQueryable<Product> query = _dbContext.Product.AsNoTracking().Where(temp => !temp.isDeleted && temp.categoryID == categoryID);
+            if (!string.IsNullOrWhiteSpace(request.SearchTerm))
+            {
+                query = query.Where(temp => temp.name.Contains(request.SearchTerm));
+            }
+
+            if (request.PriceDescending)
+            {
+                query = query.OrderByDescending(temp => temp.salePrice != null && temp.offerStart <= today && temp.offerEnd >= today ?
+                temp.salePrice : temp.unitPrice).ThenByDescending(temp => temp.createdAt).ThenBy(temp => temp.id);
+            }
+            else
+            {
+                query = query.OrderByDescending(temp => temp.createdAt).ThenBy(temp => temp.id);
+            }
+            query = query.Include(temp => temp.images.Where(image => image.isPrimary).OrderBy(image => image.id).Take(1));
+            return await query.Skip((page - 1) * pageSize).Take(pageSize).Select(temp => temp.ConvertToProductResponse()).ToListAsync();
         }
         public async Task<ProductResponse?> GetProductByID(Guid productID)
         {
@@ -162,10 +179,6 @@ namespace Services
 
             await _dbContext.SaveChangesAsync();
             return product.ConvertToProductResponse();
-        }
-        public async Task<List<ProductResponse>> searchProduct()
-        {
-            throw new NotImplementedException();
         }
         public async Task<ProductResponse> UpdateProduct(string userID, Guid productID, ProductUpdateRequest request)
         {

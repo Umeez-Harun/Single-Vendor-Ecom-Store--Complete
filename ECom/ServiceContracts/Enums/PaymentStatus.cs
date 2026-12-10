@@ -6,6 +6,6 @@ namespace ServiceContracts.Enums
 {
     public enum PaymentStatus
     {
-        Pending, Processing, Paid, Failed
+        Pending, Processing, Paid, Failed, Refunded
     }
 }

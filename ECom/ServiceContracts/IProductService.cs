@@ -10,13 +10,12 @@ namespace ServiceContracts
     {
         Task<ProductResponse> AddProduct(string userID, ProductAddRequest request);
         Task<ProductResponse?> GetProductByID(Guid productID);
-        Task<List<ProductResponse>> GetProducts(int page);
+        Task<List<ProductResponse>> GetProducts( Guid categoryID, int page, ProductSearchRequest request);
         Task<List<ProductResponse>> GetDeletedProducts(int page);
         Task<ProductResponse> SetOffer(string userID, Guid productID,  ProductOfferRequest request);
         Task<ProductResponse> RemoveOffer(string userID, Guid productID);
         Task<bool> DeleteProduct(string userID,  Guid productID);
         Task<ProductResponse> RestoreProduct(string userID, Guid productID);
-        Task<List<ProductResponse>> searchProduct();
         Task<ProductResponse> UpdateProduct(string userID, Guid productID, ProductUpdateRequest request);
         decimal GetCurrentPrice(Product product, int quantity);
     }

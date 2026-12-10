@@ -508,6 +508,9 @@ namespace Entities.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("authorizedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("createdAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -515,6 +518,16 @@ namespace Entities.Migrations
 
                     b.Property<DateTime>("date")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("isRefundAuthorized")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("isRefundRequested")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<Guid>("orderID")
                         .HasColumnType("uniqueidentifier");
@@ -545,7 +558,10 @@ namespace Entities.Migrations
 
                     b.HasKey("id");
 
-                    b.HasIndex("orderID");
+                    b.HasIndex("authorizedBy");
+
+                    b.HasIndex("orderID")
+                        .IsUnique();
 
                     b.HasIndex("status");
 
@@ -838,6 +854,10 @@ namespace Entities.Migrations
 
                     b.HasIndex("status");
 
+                    b.HasIndex("trackingNo")
+                        .IsUnique()
+                        .HasFilter("[trackingNo] IS NOT NULL");
+
                     b.ToTable("Shipment");
                 });
 
@@ -1091,13 +1111,19 @@ namespace Entities.Migrations
 
             modelBuilder.Entity("Entities.Payment", b =>
                 {
-                    b.HasOne("Entities.Order", "order")
+                    b.HasOne("Entities.ApplicationUser", "user")
                         .WithMany()
-                        .HasForeignKey("orderID")
+                        .HasForeignKey("authorizedBy");
+
+                    b.HasOne("Entities.Order", "order")
+                        .WithOne("payment")
+                        .HasForeignKey("Entities.Payment", "orderID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("order");
+
+                    b.Navigation("user");
                 });
 
             modelBuilder.Entity("Entities.Product", b =>
@@ -1249,6 +1275,8 @@ namespace Entities.Migrations
             modelBuilder.Entity("Entities.Order", b =>
                 {
                     b.Navigation("orderItems");
+
+                    b.Navigation("payment");
 
                     b.Navigation("shipment");
                 });
