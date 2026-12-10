@@ -70,7 +70,9 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(corsOrigins)
               .AllowCredentials()
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              // Lets the website read how long to wait after a 429.
+              .WithExposedHeaders("Retry-After");
     });
 });
 
