@@ -21,6 +21,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPost]
+        [ProducesResponseType(typeof(CouponResponse), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> AddCoupon(CouponAddRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -34,6 +38,7 @@ namespace ECom.Controller.Api
 
         [AllowAnonymous]
         [HttpGet]
+        [ProducesResponseType(typeof(List<CouponResponse>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetCoupons([FromQuery]int page = 1)
         {
             List<CouponResponse> response = await _couponService.GetCoupons(page);
@@ -42,6 +47,9 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpGet("deleted")]
+        [ProducesResponseType(typeof(List<CouponResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetDeletedCoupons([FromQuery] int page = 1)
         {
             List<CouponResponse> response = await _couponService.GetDeletedCoupons(page);
@@ -50,7 +58,8 @@ namespace ECom.Controller.Api
 
         [AllowAnonymous]
         [HttpGet("search")]
-        public async Task<IActionResult> SearchCoupons(CouponSearchRequest request, [FromQuery] int page = 1)
+        [ProducesResponseType(typeof(List<CouponResponse>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> SearchCoupons([FromQuery] CouponSearchRequest request, [FromQuery] int page = 1)
         {
             List<CouponResponse> response = await _couponService.SearchCoupon(request, page);
             return Ok(response);
@@ -58,6 +67,8 @@ namespace ECom.Controller.Api
 
         [AllowAnonymous]
         [HttpGet("{couponID}")]
+        [ProducesResponseType(typeof(CouponResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetCouponByID(Guid couponID)
         {
             CouponResponse? response = await _couponService.GetCouponByID(couponID);
@@ -70,6 +81,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{couponID}")]
+        [ProducesResponseType(typeof(CouponResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> UpdateCoupon(Guid couponID, CouponUpdateRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -83,6 +98,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpDelete("{couponID}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeleteCoupon(Guid couponID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -96,6 +115,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPatch("{couponID}/deactivate")]
+        [ProducesResponseType(typeof(CouponResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeactivateCoupon(Guid couponID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -109,6 +132,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPatch("{couponID}/reactivate")]
+        [ProducesResponseType(typeof(CouponResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> ReactivateCoupon(Guid couponID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -122,6 +149,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPatch("{couponID}/restore")]
+        [ProducesResponseType(typeof(CouponResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> RestoreCoupon(Guid couponID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);

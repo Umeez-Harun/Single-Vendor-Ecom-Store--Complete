@@ -19,6 +19,10 @@ namespace ECom.Controller.Api
         }
         [Authorize(Roles = "Admin")]
         [HttpPost]
+        [ProducesResponseType(typeof(ImageResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> AddImage([FromForm] ImageAddRequest request)
         {
             ImageResponse response = await _imageService.AddImage(request);
@@ -27,6 +31,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpDelete("{imageID}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeleteImage(Guid imageID)
         {
             await _imageService.DeleteImage(imageID);

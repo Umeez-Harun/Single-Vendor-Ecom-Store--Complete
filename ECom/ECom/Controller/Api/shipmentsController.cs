@@ -1,11 +1,9 @@
 ﻿
-using Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ServiceContracts;
 using ServiceContracts.DTOs.ShippingDTO;
-using System.Security.Claims;
 
 namespace ECom.Controller.Api
 {
@@ -14,17 +12,24 @@ namespace ECom.Controller.Api
     public class shipmentsController : ControllerBase
     {
         private readonly IShipmentService _shipmentService;
-        public shipmentsController(IShipmentService shipmentService)
+        private readonly ICookieService _cookieService;
+        public shipmentsController(IShipmentService shipmentService, ICookieService cookieService)
         {
             _shipmentService = shipmentService;
+            _cookieService = cookieService;
         }
 
-        [Authorize]
+        // Admin only: the service does not check who owns the shipment.
+        [Authorize(Roles = "Admin")]
         [HttpGet("{shipmentID}")]
+        [ProducesResponseType(typeof(ShipmentResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetshipmentByID(Guid shipmentID)
         {
             ShipmentResponse? response = await _shipmentService.GetShipmentByID(shipmentID);
-            if(response == null)
+            if (response == null)
             {
                 return NotFound();
             }
@@ -33,6 +38,8 @@ namespace ECom.Controller.Api
 
         [AllowAnonymous]
         [HttpGet("tracking/{trackingNo}")]
+        [ProducesResponseType(typeof(ShipmentResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetshipmentByTrackingNo(string trackingNo)
         {
             ShipmentResponse? response = await _shipmentService.GetShipmentByTrackingNo(trackingNo);
@@ -43,22 +50,34 @@ namespace ECom.Controller.Api
             return Ok(response);
         }
 
-        [Authorize]
+        // Admin only: moves the shipment one step (Processing -> Shipped -> Delivered).
+        [Authorize(Roles = "Admin")]
         [HttpPatch("{shipmentID}")]
+        [ProducesResponseType(typeof(ShipmentResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> UpdateShipmentStatus(Guid shipmentID)
         {
             ShipmentResponse response = await _shipmentService.UpdateShipmentStatus(shipmentID);
             return Ok(response);
         }
 
+        // Was GET {orderID}/{guestID?}, which clashed with GET {shipmentID} above.
+        // Guests: the {guestID?} path segment is optional. When it is missing the guestID cookie is used.
         [AllowAnonymous]
-        [HttpGet("{orderID}/{guestID?}")]
+        [HttpGet("order/{orderID}/{guestID?}")]
+        [ProducesResponseType(typeof(ShipmentResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetShipmentByOrderID(Guid orderID, Guid? guestID)
         {
-            string? id = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            Guid? userID = id != null ? Guid.Parse(id) : null;
-
-            ShipmentResponse? response = await _shipmentService.GetShipmentByOrderID(userID, guestID, orderID);
+            (Guid? userID, Guid? resolvedGuestID) = User.ResolveCaller(guestID, _cookieService);
+            if (userID == null && resolvedGuestID == null)
+            {
+                return NotFound();
+            }
+            ShipmentResponse? response = await _shipmentService.GetShipmentByOrderID(userID, resolvedGuestID, orderID);
             if (response == null)
             {
                 return NotFound();

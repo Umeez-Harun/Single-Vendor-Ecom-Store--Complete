@@ -25,6 +25,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPost]
+        [ProducesResponseType(typeof(ProductResponse), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> AddProduct(ProductAddRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -38,7 +42,9 @@ namespace ECom.Controller.Api
 
         [AllowAnonymous]
         [HttpGet("category/{categoryID}")]
-        public async Task<IActionResult> GetProducts([FromQuery] int page, Guid categoryID, ProductSearchRequest request)
+        [ProducesResponseType(typeof(List<ProductResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> GetProducts([FromQuery] int page, Guid categoryID, [FromQuery] ProductSearchRequest request)
         {
             List<ProductResponse> response = await _productService.GetProducts(categoryID,page, request);
             return Ok(response);
@@ -46,6 +52,9 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpGet("deleted")]
+        [ProducesResponseType(typeof(List<ProductResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetDeletedProducts([FromQuery] int page)
         {
             List<ProductResponse> response = await _productService.GetDeletedProducts(page);
@@ -54,6 +63,8 @@ namespace ECom.Controller.Api
 
         [AllowAnonymous]
         [HttpGet("{productID}")]
+        [ProducesResponseType(typeof(ProductResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetProductByID(Guid productID)
         {
             ProductResponse? response = await _productService.GetProductByID(productID);
@@ -66,6 +77,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{productID}")]
+        [ProducesResponseType(typeof(ProductResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> UpdateProduct(Guid productID, ProductUpdateRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -79,6 +94,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpDelete("{productID}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeleteProduct(Guid productID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -92,6 +111,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPatch("{productID}/restore")]
+        [ProducesResponseType(typeof(ProductResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> RestoreProduct(Guid productID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -105,6 +128,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{productID}/offer/setup")]
+        [ProducesResponseType(typeof(ProductResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> SetOffer(Guid productID, ProductOfferRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -118,6 +145,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPatch("{productID}/offer/remove")]
+        [ProducesResponseType(typeof(ProductResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> RemoveOffer(Guid productID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);

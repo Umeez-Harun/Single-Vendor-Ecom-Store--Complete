@@ -20,6 +20,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPost]
+        [ProducesResponseType(typeof(VariantResponse), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> AddVariant(VariantAddRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -33,6 +37,8 @@ namespace ECom.Controller.Api
 
         [AllowAnonymous]
         [HttpGet("{variantID}")]
+        [ProducesResponseType(typeof(VariantResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetVariantByID(Guid variantID)
         {
             VariantResponse? response = await _variantService.GetVariantByID(variantID);
@@ -45,6 +51,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{variantID}")]
+        [ProducesResponseType(typeof(VariantResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> UpdateVariant(Guid variantID, VariantUpdateRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -58,6 +68,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpDelete("{variantID}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeleteVariant(Guid variantID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -71,6 +85,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPatch("{variantID}")]
+        [ProducesResponseType(typeof(VariantResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> RestoreVariant(Guid variantID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -84,6 +102,10 @@ namespace ECom.Controller.Api
 
         [Authorize(Roles = "Admin")]
         [HttpPost("{variantID}/restock")]
+        [ProducesResponseType(typeof(VariantResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> RestockVariant(Guid variantID, [FromQuery] int quantity)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
