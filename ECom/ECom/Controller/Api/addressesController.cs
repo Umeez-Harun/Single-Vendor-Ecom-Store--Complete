@@ -1,4 +1,5 @@
-﻿using Azure;
+﻿using ECom.Middleware;
+using Azure;
 using Azure.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -23,8 +24,8 @@ namespace ECom.Controller.Api
         [Authorize]
         [HttpPost]
         [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> AddAddress(AddressAddRequest request)
         {
             string? id = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -37,8 +38,8 @@ namespace ECom.Controller.Api
         [Authorize]
         [HttpGet("{addressID}")]
         [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetAddressByID(Guid addressID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -57,7 +58,7 @@ namespace ECom.Controller.Api
         [Authorize]
         [HttpGet]
         [ProducesResponseType(typeof(List<AddressResponse>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetAddresses()
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -72,8 +73,8 @@ namespace ECom.Controller.Api
         [Authorize]
         [HttpPut("{addressID}")]
         [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> UpdateAddress(Guid addressID, AddressUpdateRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -88,8 +89,8 @@ namespace ECom.Controller.Api
         [Authorize]
         [HttpDelete("{addressID}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> DeleteAddress(Guid addressID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);

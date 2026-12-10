@@ -9,10 +9,18 @@ using Services;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
-using System.Security;
+using ECom.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllers();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+{
+    // Errors use our own shape (Middleware/GlobalExceptionHandler.cs), not ProblemDetails:
+    // validation errors go through ApiErrors, and bare NotFound()/Unauthorized() get their body
+    // from UseStatusCodePages below.
+    options.InvalidModelStateResponseFactory = ApiErrors.FromModelState;
+    options.SuppressMapClientErrors = true;
+});
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddRouting();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -119,7 +127,20 @@ builder.Services.AddAuthentication(options =>
         {
             context.Token = context.Request.Cookies["accessToken"];
             return Task.CompletedTask;
-        }
+        },
+        // 401 in our error shape (not signed in, or the token is invalid / expired).
+        OnChallenge = async context =>
+        {
+            context.HandleResponse();
+            bool expired = context.AuthenticateFailure is SecurityTokenExpiredException;
+            ApiErrorResponse body = expired
+                ? ApiErrors.Create(context.HttpContext, StatusCodes.Status401Unauthorized, "Your session has expired.", ApiErrors.HintSignInAgain, "Session expired")
+                : ApiErrors.Create(context.HttpContext, StatusCodes.Status401Unauthorized);
+            await ApiErrors.WriteAsync(context.HttpContext, body);
+        },
+        // 403 in our error shape (signed in, but without the required role).
+        OnForbidden = context =>
+            ApiErrors.WriteAsync(context.HttpContext, ApiErrors.Create(context.HttpContext, StatusCodes.Status403Forbidden))
     };
 });
 
@@ -155,10 +176,26 @@ builder.Services.AddRateLimiter(options =>
     AddPerClientPolicy(options, "Cart", 30);
     AddPerClientPolicy(options, "WebHook", 60);
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // 429 in our error shape.
+    options.OnRejected = (context, cancellationToken) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+        }
+        return new ValueTask(ApiErrors.WriteAsync(context.HttpContext,
+            ApiErrors.Create(context.HttpContext, StatusCodes.Status429TooManyRequests), cancellationToken));
+    };
 });
 
 
 var app = builder.Build();
+
+// Global exception handler (Middleware/GlobalExceptionHandler.cs). First, so it covers everything.
+// WriteFallbackAsync only runs if the handler did not handle an exception.
+app.UseExceptionHandler(new ExceptionHandlerOptions { ExceptionHandler = ApiErrors.WriteFallbackAsync });
+// Any 4xx/5xx without a body (unknown route 404, 405, bare NotFound()/Unauthorized()) gets our error shape.
+app.UseStatusCodePages(ApiErrors.WriteStatusCodePageAsync);
 
 app.UseSwagger();
 app.UseSwaggerUI(options =>
@@ -174,32 +211,6 @@ app.UseRouting();
 
 app.UseCors(WebsiteCorsPolicy);
 
-// Error mapping (after CORS so error responses keep the CORS headers and the website can read them).
-// Services signal bad input / invalid state with ArgumentException / InvalidOperationException.
-app.Use(async (context, next) =>
-{
-    try
-    {
-        await next();
-    }
-    catch (Exception ex) when (!context.Response.HasStarted)
-    {
-        (int status, string title, string? detail) = ex switch
-        {
-            SecurityTokenException or SecurityException => (StatusCodes.Status401Unauthorized, "Unauthorized", null),
-            // ArgumentNullException is a bug or missing configuration, not bad input: leave it a 500.
-            ArgumentException and not ArgumentNullException or InvalidOperationException => (StatusCodes.Status400BadRequest, "Bad Request", ex.Message),
-            _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.", null)
-        };
-        if (status == StatusCodes.Status500InternalServerError)
-        {
-            context.RequestServices.GetRequiredService<ILogger<Program>>().LogError(ex, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);
-        }
-        context.Response.StatusCode = status;
-        await Results.Problem(statusCode: status, title: title, detail: detail).ExecuteAsync(context);
-    }
-});
-
 // CSRF guard. With SameSite=None the browser also sends the auth cookies on requests started by
 // other websites. A custom header forces a CORS preflight, which other origins fail, so any
 // state-changing /api request must carry "X-Requested-With: fetch".
@@ -214,9 +225,8 @@ app.Use(async (context, next) =>
         && !(HttpMethods.IsPost(request.Method) && csrfExemptPaths.Any(path => request.Path.Equals(path, StringComparison.OrdinalIgnoreCase)))
         && !string.Equals(request.Headers["X-Requested-With"], "fetch", StringComparison.Ordinal))
     {
-        context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        await Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden",
-            detail: "Missing header X-Requested-With: fetch").ExecuteAsync(context);
+        await ApiErrors.WriteAsync(context, ApiErrors.Create(context, StatusCodes.Status403Forbidden,
+            "Missing X-Requested-With header.", "Reload the page and try again. Requests must come from the website.", "Request blocked"));
         return;
     }
     await next();

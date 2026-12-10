@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using ECom.Middleware;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -25,8 +26,8 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpGet]
         [ProducesResponseType(typeof(List<PaymentResponse>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetPayments([FromQuery] int page)
         {
             List<PaymentResponse> response = await _paymentService.GetPayments(page);
@@ -36,8 +37,8 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpGet("refunds")]
         [ProducesResponseType(typeof(List<PaymentResponse>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetRefundRequests([FromQuery] int page, [FromQuery] RefundStatus? status)
         {
             List<PaymentResponse> response = await _paymentService.GetRefundRequests(page, status);
@@ -47,9 +48,9 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpGet("{paymentID}")]
         [ProducesResponseType(typeof(PaymentResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetPaymentByID(Guid paymentID)
         {
             PaymentResponse? response = await _paymentService.GetPaymentByID(paymentID);
@@ -63,9 +64,9 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpPost("refund/{paymentID}")]
         [ProducesResponseType(typeof(PaymentResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> AuthorizeRefund(Guid paymentID)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -80,8 +81,8 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpGet("order/{orderID}")]
         [ProducesResponseType(typeof(List<PaymentResponse>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetPaymentsByOrderID(Guid orderID)
         {
             List<PaymentResponse> response = await _paymentService.GetPaymentsByOrderID(orderID);
@@ -92,7 +93,7 @@ namespace ECom.Controller.Api
         [HttpGet("payment/verify/{paymentID}")]
         [EnableRateLimiting("WebHook")]
         [ProducesResponseType(typeof(PaystackVerifyResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> VerifyPayment(string paymentID)
         {
             PaystackVerifyResponse response = await _paystackService.GetPaymentFromPayStack(paymentID);
@@ -104,8 +105,8 @@ namespace ECom.Controller.Api
         [HttpPost("payment/verify")]
         [EnableRateLimiting("WebHook")]
         [ProducesResponseType(typeof(PaymentResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> PaymentWebhook()
         {
             using StreamReader reader = new StreamReader(Request.Body);
@@ -129,8 +130,8 @@ namespace ECom.Controller.Api
         [HttpPost("refund/verify")]
         [EnableRateLimiting("WebHook")]
         [ProducesResponseType(typeof(PaymentResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> RefundWebhook()
         {
             using StreamReader reader = new StreamReader(Request.Body);

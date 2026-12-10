@@ -1,4 +1,5 @@
-﻿
+﻿using ECom.Middleware;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -23,9 +24,9 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpGet("{shipmentID}")]
         [ProducesResponseType(typeof(ShipmentResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetshipmentByID(Guid shipmentID)
         {
             ShipmentResponse? response = await _shipmentService.GetShipmentByID(shipmentID);
@@ -39,7 +40,7 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpGet("tracking/{trackingNo}")]
         [ProducesResponseType(typeof(ShipmentResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetshipmentByTrackingNo(string trackingNo)
         {
             ShipmentResponse? response = await _shipmentService.GetShipmentByTrackingNo(trackingNo);
@@ -54,9 +55,9 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpPatch("{shipmentID}")]
         [ProducesResponseType(typeof(ShipmentResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> UpdateShipmentStatus(Guid shipmentID)
         {
             ShipmentResponse response = await _shipmentService.UpdateShipmentStatus(shipmentID);
@@ -68,8 +69,8 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpGet("order/{orderID}/{guestID?}")]
         [ProducesResponseType(typeof(ShipmentResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetShipmentByOrderID(Guid orderID, Guid? guestID)
         {
             (Guid? userID, Guid? resolvedGuestID) = User.ResolveCaller(guestID, _cookieService);

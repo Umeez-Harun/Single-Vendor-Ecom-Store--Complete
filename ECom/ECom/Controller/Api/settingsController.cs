@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using ECom.Middleware;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ServiceContracts;
@@ -20,9 +21,9 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpPost]
         [ProducesResponseType(typeof(StoreResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> StoreSetUp(StoreAddRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -37,7 +38,7 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpGet]
         [ProducesResponseType(typeof(StoreResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> GetStoreInfo()
         {
             StoreResponse response = await _settingsService.GetStoreSettings();
@@ -47,9 +48,9 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpPut]
         [ProducesResponseType(typeof(StoreResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> StoreSetUp(ShippingChargesUpdateRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);

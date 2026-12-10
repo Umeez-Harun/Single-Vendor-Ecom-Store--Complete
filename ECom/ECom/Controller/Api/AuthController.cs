@@ -1,4 +1,5 @@
-﻿using Entities;
+﻿using ECom.Middleware;
+using Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -41,13 +42,13 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpPost("sign-up")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> SignUp(UserAddRequest request)
         {
             if (!string.Equals(request.role, Roles.Customer.ToString(), StringComparison.OrdinalIgnoreCase))
             {
-                return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad Request",
-                    detail: $"Sign-up can only create a '{Roles.Customer}' account.");
+                return ApiErrors.Result(HttpContext, StatusCodes.Status400BadRequest,
+                    $"Sign-up can only create a '{Roles.Customer}' account.", $"Send \"role\": \"{Roles.Customer}\".", "Role not allowed");
             }
             request.role = Roles.Customer.ToString();
 
@@ -56,14 +57,41 @@ namespace ECom.Controller.Api
             {
                 return NoContent();
             }
-            return BadRequest(response.Errors);
+            return ApiErrors.FromIdentity(HttpContext, response);
+        }
+
+        // An admin creates another admin. Same rules as sign-up, but the role is always Admin.
+        // SignUp only creates the account: it does not sign anyone in or write cookies, so the
+        // creating admin's session is not touched.
+        [Authorize(Roles = "Admin")]
+        [HttpPost("admin-create")]
+        [ProducesResponseType(typeof(MeResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> CreateAdmin(UserAddRequest request)
+        {
+            request.role = Roles.Admin.ToString();
+
+            IdentityResult result = await _authService.SignUp(request);
+            if (!result.Succeeded)
+            {
+                return ApiErrors.FromIdentity(HttpContext, result);
+            }
+            ApplicationUser? user = await _userManager.FindByEmailAsync(request.email);
+            if (user == null)
+            {
+                return ApiErrors.Result(HttpContext, StatusCodes.Status500InternalServerError);
+            }
+            string name = $"{user.firstName} {user.lastName}".Trim();
+            return Ok(new MeResponse(user.Id, user.Email, name, new[] { Roles.Admin.ToString() }));
         }
 
         // Sets the accessToken / refreshToken cookies. The token fields in the body are empty.
         [AllowAnonymous]
         [HttpPost("sign-in")]
         [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> SignIn(SignInRequest request)
         {
             AuthResponse response = await _authService.SignIn(request);
@@ -97,7 +125,7 @@ namespace ECom.Controller.Api
         [HttpGet("me")]
         [EnableRateLimiting("General")]
         [ProducesResponseType(typeof(MeResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> Me()
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -123,9 +151,9 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpPost("role/create/{role}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> CreateRole(string role)
         {
             IdentityResult result = await _authService.CreateRole(role);
@@ -133,14 +161,14 @@ namespace ECom.Controller.Api
             {
                 return Ok();
             }
-            return BadRequest(result.Errors);
+            return ApiErrors.FromIdentity(HttpContext, result);
         }
 
         // Body is a JSON string, e.g. "user@example.com".
         [AllowAnonymous]
         [HttpPost("password-forgot")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> RequestPasswordReset([FromBody] string email)
         {
             await _authService.ForgotPassword(email);
@@ -150,7 +178,7 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpPost("password-reset")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> ResetPassword(PasswordResetRequest request)
         {
             IdentityResult result = await _authService.ResetPassword(request);
@@ -158,14 +186,14 @@ namespace ECom.Controller.Api
             {
                 return Ok();
             }
-            return BadRequest(result.Errors);
+            return ApiErrors.FromIdentity(HttpContext, result);
         }
 
         [Authorize]
         [HttpPost("password-change")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> ChangePassword(PasswordChangeRequest request)
         {
             string? userID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -178,7 +206,7 @@ namespace ECom.Controller.Api
             {
                 return Ok();
             }
-            return BadRequest(result.Errors);
+            return ApiErrors.FromIdentity(HttpContext, result);
         }
 
         // Refresh. The browser cannot read the HttpOnly cookies, so the body may be empty ({}):
@@ -187,7 +215,7 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpPost("token-generate")]
         [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GenerateToken([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] TokenRequest? request)
         {
             string? token = string.IsNullOrWhiteSpace(request?.token) ? Request.Cookies[AccessTokenCookie] : request.token;
@@ -228,9 +256,9 @@ namespace ECom.Controller.Api
         [Authorize(Roles = "Admin")]
         [HttpPost("account-deactivate/{userID}")]
         [ProducesResponseType(typeof(IdentityResult), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeactivateAccount(Guid userID)
         {
             IdentityResult result = await _authService.DeactivateAccount(userID);
@@ -238,15 +266,15 @@ namespace ECom.Controller.Api
             {
                 return Ok(result);
             }
-            return BadRequest(result.Errors);
+            return ApiErrors.FromIdentity(HttpContext, result);
         }
 
         [Authorize(Roles = "Admin")]
         [HttpPost("account-reactivate/{userID}")]
         [ProducesResponseType(typeof(IdentityResult), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> ReactivateAccount(Guid userID)
         {
             IdentityResult result = await _authService.ReactivateAccount(userID);
@@ -254,14 +282,14 @@ namespace ECom.Controller.Api
             {
                 return Ok(result);
             }
-            return BadRequest(result.Errors);
+            return ApiErrors.FromIdentity(HttpContext, result);
         }
 
         // Body is a JSON string, e.g. "user@example.com".
         [AllowAnonymous]
         [HttpPost("email-confirm-request")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> RequestEmailConfirmation([FromBody] string email)
         {
             await _authService.SendEmailConfirmation(email);
@@ -271,7 +299,7 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpPost("email-confirm")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> ConfirmEmail(ConfirmEmailRequest request)
         {
             IdentityResult result = await _authService.ConfirmEmail(request.email, request.token);
@@ -279,7 +307,7 @@ namespace ECom.Controller.Api
             {
                 return Ok();
             }
-            return BadRequest(result.Errors);
+            return ApiErrors.FromIdentity(HttpContext, result);
         }
     }
 }

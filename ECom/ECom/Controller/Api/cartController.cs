@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using ECom.Middleware;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -24,7 +25,7 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpPost("{variantID}/{guestID?}")]
         [ProducesResponseType(typeof(CartResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> AddToCart(Guid variantID, Guid? guestID, [FromQuery] int quantity)
         {
             (Guid? userID, Guid? resolvedGuestID) = User.ResolveCaller(guestID, _cookieService);
@@ -46,8 +47,8 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpDelete("items/{itemID}/{guestID?}")]
         [ProducesResponseType(typeof(CartResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> RemoveFromCart(Guid itemID, Guid? guestID)
         {
             (Guid? userID, Guid? resolvedGuestID) = User.ResolveCaller(guestID, _cookieService);
@@ -62,8 +63,8 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpGet("{guestID?}")]
         [ProducesResponseType(typeof(CartResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetCart(Guid? guestID)
         {
             (Guid? userID, Guid? resolvedGuestID) = User.ResolveCaller(guestID, _cookieService);
@@ -82,8 +83,8 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpPatch("{itemID}/{guestID?}")]
         [ProducesResponseType(typeof(CartResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> UpdateCart(Guid itemID, Guid? guestID, [FromQuery] int quantity)
         {
             (Guid? userID, Guid? resolvedGuestID) = User.ResolveCaller(guestID, _cookieService);
@@ -98,8 +99,8 @@ namespace ECom.Controller.Api
         [AllowAnonymous]
         [HttpDelete("{guestID?}")]
         [ProducesResponseType(typeof(CartResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> ClearCart(Guid? guestID)
         {
             (Guid? userID, Guid? resolvedGuestID) = User.ResolveCaller(guestID, _cookieService);
